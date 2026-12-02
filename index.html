@@ -8,6 +8,21 @@
 sp.getItem=function(k){return g.call(this,P+k)};sp.setItem=function(k,v){return st.call(this,P+k,v)};sp.removeItem=function(k){return r.call(this,P+k)};}catch(e){}})();
 </script>
 <style>
+.yk-gate-only{display:none}
+html.yk-gated .yk-gate-only{display:block}
+html.yk-gated body{overflow:hidden}
+html.yk-gated #loginModal{display:flex!important;background:var(--bg-color);z-index:2900!important;backdrop-filter:none;overflow:auto}
+html.yk-gated #loginModal .close-modal{display:none}
+html.yk-gated.yk-login-front #loginModal{z-index:9999999!important}
+html.yk-gated #loginModal .modal-content{max-width:400px!important;width:100%;padding:28px 24px}
+.yk-gate-brand{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.yk-gate-brand img{height:58px;width:auto;max-width:45%}
+.yk-gate-title{font-size:1.35em;font-weight:800;color:var(--primary);margin:0 0 4px;line-height:1.3}
+.yk-gate-sub{color:var(--text-muted);font-size:.92em;margin:0 0 18px}
+.yk-gate-foot{margin-top:16px;font-size:.85em;color:var(--text-muted)}
+.yk-gate-foot a{color:var(--primary);cursor:pointer;text-decoration:underline}
+</style>
+<style>
 /* ירקון דרום: כפתור "פותח ביפו" מוסתר */
 [onclick*="toggleOpensInJaffa"] { display: none !important; }
 
@@ -1946,6 +1961,9 @@ td.base-std-cell { box-shadow: inset 0 0 0 2px #2e7d32; background: rgba(46,125,
 <div id="loginModal" class="modal-overlay">
     <div class="modal-content" style="max-width:350px; text-align:center;">
         <button class="close-modal" onclick="closeModal('loginModal')">✖</button>
+        <div class="yk-gate-only"><div class="yk-gate-brand" id="ykGateBrand"></div>
+            <p class="yk-gate-title">מלווים באט"ן · מרחב ירקון דרום</p>
+            <p class="yk-gate-sub">מערכת שיבוץ משמרות. הכניסה למשתמשים רשומים בלבד.</p></div>
         <h2 style="color:var(--primary); margin-top:0;">התחברות למערכת</h2>
         <input type="text" id="loginName" placeholder="שם ושם משפחה" onkeypress="if(event.key==='Enter') handleLogin()">
         <input type="password" id="loginPass" placeholder="סיסמה" onkeypress="if(event.key==='Enter') handleLogin()">
@@ -1956,6 +1974,7 @@ td.base-std-cell { box-shadow: inset 0 0 0 2px #2e7d32; background: rgba(46,125,
 
         <button class="btn btn-primary" style="width:100%; font-size:1.1em;" onclick="handleLogin()">כניסה</button>
         <p id="loginError" style="color:var(--cta-red); display:none; margin-top:10px; font-weight:bold;">פרטים שגויים.</p>
+        <div class="yk-gate-foot">אין לך משתמש או ששכחת סיסמה? פנה למנהל המערכת.<br><a onclick="openPrivacyModal()">מדיניות פרטיות</a></div>
     </div>
 </div>
 
@@ -2062,7 +2081,10 @@ td.base-std-cell { box-shadow: inset 0 0 0 2px #2e7d32; background: rgba(46,125,
 <script>
     // פתיחת חלון מדיניות הפרטיות
     window.openPrivacyModal = function() {
-        document.getElementById('privacyPolicyModal').style.display = 'flex'; 
+        var _pm = document.getElementById('privacyPolicyModal');
+        if (_pm.parentElement !== document.body) document.body.appendChild(_pm); // מעל מסך ההתחברות
+        _pm.style.zIndex = '10000001'; // מעל חלון ההתחברות
+        _pm.style.display = 'flex'; 
     };
 
     // סגירת חלון מדיניות הפרטיות
@@ -2198,7 +2220,7 @@ td.base-std-cell { box-shadow: inset 0 0 0 2px #2e7d32; background: rgba(46,125,
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:30px;">
             <div>
                 <h3 style="margin-top:0;">הגדרות חשבון</h3>
-                <label>איפוס סיסמה:</label><input type="text" id="profPass" placeholder="הקלד סיסמה זמנית חדשה (לא חובה)" style="margin-bottom:15px;" onchange="ykResetPasswordFromProfile()">                <label>הכשרה:</label>
+                <label>איפוס סיסמה:</label><div style="display:flex; gap:8px; margin-bottom:15px;"><input type="text" id="profPass" placeholder="סיסמה זמנית חדשה" autocomplete="off" style="margin:0; flex:1; min-width:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();ykResetPasswordFromProfile();}"><button type="button" id="profPassBtn" class="btn btn-primary" style="white-space:nowrap;" onclick="ykResetPasswordFromProfile()">אפס סיסמה</button></div>                <label>הכשרה:</label>
                 <select id="profTraining" style="margin-bottom:15px;" onchange="toggleTrainingOther('prof'); saveProfileFields()">                    <option value="משתלם">משתלם</option>
                     <option value="חובש">חובש</option>
                     <option value="פראמדיק">פראמדיק</option>
@@ -2752,7 +2774,7 @@ try { db.ref('.info/serverTimeOffset').on('value', snap => { window._serverTimeO
                         showSavedIndicator();
                     }).catch(function(err) {
                         console.error('[Firebase write error] ' + m + ':', err);
-                        if (typeof showToast === 'function') {
+                        if (typeof showToast === 'function' && !(err && /permission/i.test(err.code || err.message || '') && !(window.firebase && firebase.auth && firebase.auth().currentUser))) { // אורח: בלי הודעת שגיאה
                             showToast('שגיאה בשמירה לשרת. בדוק את החיבור ונסה שוב.', 'error', { duration: 5000 });
                         }
                     });
@@ -3511,6 +3533,7 @@ function getServiceBlockMessage(userName, dateStr, kind) {
     }
 
     function canSeeCrew(dStr) {
+        if (!loggedInUser) return false; // אורח לא רואה שמות צוות
         if(isAdmin || (appData.settings.revealedDays && appData.settings.revealedDays[dStr])) return true;
         let rDate = new Date(dStr); rDate.setDate(rDate.getDate()-1); rDate.setHours(21,0,0,0);
         return new Date() >= rDate;
@@ -3670,6 +3693,7 @@ if (idx !== -1) {
 
     let _renderScheduled = false;
     function scheduleDataRender() {
+        if (window._dataListenersOn) ykSchedulePublicView();
         // איגוד מספר עדכונים שמגיעים יחד לרינדור אחד (debounce קל)
         if(_renderScheduled) return;
         _renderScheduled = true;
@@ -3936,6 +3960,77 @@ if (idx !== -1) {
         // logs: נטענים בנפרד ורק כשצריך - דרך renderLogs() כשהמנהל פותח את ההגדרות
     }
 
+    // ===== תצוגה לאורחים: עותק ציבורי בלי שמות (publicView), שהמנהל מעדכן אוטומטית =====
+    function ykStartPublicView() {
+        if (window._ykPublicOn) return; window._ykPublicOn = true;
+        db.ref('publicView').on('value', snap => {
+            const v = snap.val() || {};
+            applySettings(Object.assign({ activeStandards: [] }, v.settings || {}));
+            appData.dailyStandards = v.dailyStandards || {};
+            const sh = {};
+            Object.keys(v.shifts || {}).forEach(d => {
+                sh[d] = {};
+                Object.keys(v.shifts[d] || {}).forEach(st => {
+                    sh[d][st] = {};
+                    Object.keys(v.shifts[d][st] || {}).forEach(s => {
+                        const e = v.shifts[d][st][s], n = typeof e === 'object' ? (e.n || 0) : (e || 0);
+                        sh[d][st][s] = { trainees: { m1: n >= 1 ? '·' : '', m2: n >= 2 ? '·' : '' }, driver: '·', hours: (e && e.h) || '' };
+                    });
+                });
+            });
+            appData.shifts = sh;
+            if (typeof _invalidateShiftIndex === 'function') _invalidateShiftIndex();
+            scheduleDataRender();
+        }, () => {});
+    }
+    // מנהל מחובר: בונה את העותק הציבורי מהנתונים ושומר אותו כשמשהו משתנה
+    function ykBuildPublicView() {
+        const S = appData.settings || {}, from = formatDateLocal(new Date(Date.now() - 45 * 864e5));
+        const lockedFor = d => {
+            if (S.lockAll) return true;
+            if (S.lockedDays && S.lockedDays[d]) return true;
+            return !!(S.lockedWeeks && S.lockedWeeks[formatDateLocal(getSunday(new Date(d)))]);
+        };
+        const out = { settings: { activeStandards: Object.values(S.activeStandards || {}).filter(Boolean).map(x => ({ st: x.st, sh: x.sh, cat: x.cat || null })),
+                                  lockAll: !!S.lockAll, lockedDays: S.lockedDays || {}, lockedWeeks: S.lockedWeeks || {} },
+                      dailyStandards: {}, shifts: {} };
+        Object.keys(appData.dailyStandards || {}).forEach(d => {
+            if (d < from) return;
+            const r = appData.dailyStandards[d] || {}, o = {};
+            Object.keys(r).forEach(id => { if (r[id] && r[id].st && r[id].sh) o[id] = { st: r[id].st, sh: r[id].sh }; });
+            if (Object.keys(o).length) out.dailyStandards[d] = o;
+        });
+        Object.keys(appData.shifts || {}).forEach(d => {
+            if (d < from || lockedFor(d)) return;
+            const day = appData.shifts[d] || {}, o = {};
+            Object.keys(day).forEach(st => {
+                if (st === 'תרגולים') return;
+                Object.keys(day[st] || {}).forEach(s => {
+                    const x = day[st][s];
+                    if (!hasActualData(x)) return;
+                    const n = [(x.trainees?.m1 || x.trainees?.[0] || '').trim(), (x.trainees?.m2 || x.trainees?.[1] || '').trim()].filter(Boolean).length;
+                    (o[st] = o[st] || {})[s] = x.hours ? { n: n, h: String(x.hours) } : n;
+                });
+            });
+            if (Object.keys(o).length) out.shifts[d] = o;
+        });
+        return out;
+    }
+    let _ykPubTimer = null;
+    function ykSchedulePublicView() {
+        if (!isAdmin || !db || !(window.firebase && firebase.auth && firebase.auth().currentUser)) return;
+        if (!Object.keys(appData.shifts || {}).length) return;
+        clearTimeout(_ykPubTimer);
+        _ykPubTimer = setTimeout(() => {
+            try {
+                const pub = ykBuildPublicView(), js = JSON.stringify(pub);
+                if (js === window._ykLastPub) return;
+                window._ykLastPub = js;
+                db.ref('publicView').set(pub).catch(e => console.warn('publicView', e && e.code));
+            } catch (e) { console.warn(e); }
+        }, 3000);
+    }
+
     // ===== אבטחה: הנתונים נטענים רק אחרי שידוע מי מחובר (Firebase Authentication) =====
     if (db) {
         if (window.firebase && firebase.auth) {
@@ -3948,6 +4043,7 @@ if (idx !== -1) {
                     // מחובר בזיכרון האתר אבל לא ב-Firebase (התחברות מלפני האבטחה) — מתחברים מחדש פעם אחת
                     const saved = localStorage.getItem('mdaLoginName') || sessionStorage.getItem('mdaLoginName');
                     if (saved && !sessionStorage.getItem('ykNoAuth')) { ykClearSavedSession(); location.reload(); return; }
+                    if (!saved) { ykStartPublicView(); return; } // אורח: רק לוח בלי שמות
                 }
                 startDataListeners();
             });
@@ -5496,6 +5592,10 @@ if (serviceBlockMsg) { alert(serviceBlockMsg); return; }
         return 'tr-two';
     }
     function getTraineeText(trList) {
+        if (!loggedInUser) { // אורח: רק כמה מקומות נותרו, בלי שמות
+            const free = Math.max(0, 2 - trList.length);
+            return free === 0 ? 'המשמרת מלאה' : (free === 1 ? 'נותר מקום אחד' : 'נותרו 2 מקומות');
+        }
         if (trList.length === 0) return 'טרם שובצו מלווים';
         if (trList.length === 1) return `מלווה: ${trList[0]}`;
         return `מלווים: ${trList.join(', ')}`;
@@ -7845,7 +7945,9 @@ wasServiceMember: !!u.isServiceMember
         if (!p || !name) return;
         const u = (appData.usersData || {})[name] || {};
         try {
-            const uid = await ykCreateAuthAccount(name, p);
+            if (p.length < 3) { alert('הסיסמה הזמנית חייבת להיות לפחות 3 תווים.'); return; }
+            const btn = document.getElementById('profPassBtn'); if (btn) { btn.disabled = true; btn.innerText = 'מאפס...'; }
+            const uid = await ykCreateAuthAccount(name, p, true);
             await ykLinkUser(name, uid, ykRoleFor(name, Object.values(appData.settings.admins || {}), Object.values(appData.settings.instructors || {})), u.authUid);
             await db.ref('usersData/' + name + '/mustChangePassword').set(true);
             el.value = '';
@@ -7856,9 +7958,9 @@ wasServiceMember: !!u.isServiceMember
                 await db.ref('usersData/' + name).update({ password: p, mustChangePassword: true });
                 el.value = '';
                 alert('הסיסמה עודכנה.');
-            } else if (e && e.code === 'auth/email-already-in-use') {
-                alert('כדי לאפס סיסמה ל-' + name + ':\n1. ב-Firebase ← Authentication ← Users, מחק את החשבון:\n' + (await ykEmailFor(name)) + '\n2. חזור לכאן והקלד שוב את הסיסמה הזמנית.');
             } else alert('שגיאה באיפוס: ' + ((e && e.message) || e));
+        } finally {
+            const btn = document.getElementById('profPassBtn'); if (btn) { btn.disabled = false; btn.innerText = 'אפס סיסמה'; }
         }
     }
 
@@ -8087,11 +8189,19 @@ wasServiceMember: !!u.isServiceMember
     // ===== אבטחה: חשבון Firebase לכל משתמש. נכנסים עם שם + סיסמה כמו קודם =====
     // השם הופך לכתובת "מייל" פנימית קבועה; הסיסמה נשמרת אצל Firebase מוצפנת ולא במסד הנתונים.
     function ykNormName(n) { return String(n || '').trim().replace(/\s+/g, ' '); }
-    async function ykEmailFor(name) {
+    async function ykNameKey(name) {
         const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ykNormName(name)));
-        const hex = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-        return 'u' + hex.slice(0, 32) + '@' + firebaseConfig.authDomain;
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
     }
+    // גרסת החשבון של המשתמש: כל איפוס סיסמה יוצר חשבון חדש (גרסה +1), כי בחינם אי אפשר לשנות סיסמה של משתמש אחר
+    async function ykAuthVer(name) {
+        try { const s = await db.ref('authVer/' + (await ykNameKey(name))).once('value'); return parseInt(s.val()) || 0; }
+        catch (e) { return 0; }
+    }
+    async function ykEmailForVer(name, ver) {
+        return 'u' + (await ykNameKey(name)) + (ver > 0 ? '.' + ver : '') + '@' + firebaseConfig.authDomain;
+    }
+    async function ykEmailFor(name) { return ykEmailForVer(name, await ykAuthVer(name)); }
     // Firebase דורש לפחות 6 תווים — מוסיפים תחילית וסיומת קבועות, המשתמש מקליד את הסיסמה הרגילה שלו
     function ykAuthPass(p) { return 'yk:' + String(p == null ? '' : p).trim() + ':pw'; }
     function ykRoleFor(name, admins, insts) {
@@ -8121,18 +8231,29 @@ wasServiceMember: !!u.isServiceMember
         db.ref().update(u);
     }
     // יצירת חשבון למשתמש אחר בלי לנתק את המנהל המחובר
-    async function ykCreateAuthAccount(name, pass) {
+    // אם כבר קיים חשבון לשם הזה (איפוס סיסמה / משתמש שנמחק ונוצר מחדש) — עוברים לגרסה הבאה
+    async function ykCreateAuthAccount(name, pass, bump) {
         let sec = firebase.apps.find(a => a.name === 'ykSecondary');
         if (!sec) sec = firebase.initializeApp(firebaseConfig, 'ykSecondary');
-        try {
-            const cred = await sec.auth().createUserWithEmailAndPassword(await ykEmailFor(name), ykAuthPass(pass));
-            const uid = cred.user.uid;
-            await sec.auth().signOut();
-            return uid;
-        } catch (e) {
-            try { await sec.auth().signOut(); } catch (_) {}
-            throw e;
+        const startVer = await ykAuthVer(name);
+        let ver = startVer + (bump ? 1 : 0);
+        for (let tries = 0; tries < 25; tries++, ver++) {
+            try {
+                const cred = await sec.auth().createUserWithEmailAndPassword(await ykEmailForVer(name, ver), ykAuthPass(pass));
+                const uid = cred.user.uid;
+                try { await sec.auth().signOut(); } catch (_) {}
+                if (ver !== startVer) {
+                    try { await db.ref('authVer/' + (await ykNameKey(name))).set(ver); }
+                    catch (e) { const err = new Error('חסר הכלל authVer בכללי האבטחה של Firebase. הדבק מחדש את קובץ הכללים המעודכן ונסה שוב.'); err.code = 'yk/rules'; throw err; }
+                }
+                return uid;
+            } catch (e) {
+                try { await sec.auth().signOut(); } catch (_) {}
+                if (e && e.code === 'auth/email-already-in-use') continue;
+                throw e;
+            }
         }
+        throw new Error('לא הצלחתי ליצור חשבון. נסה שוב.');
     }
     function ykClearSavedSession() {
         ['mdaLoginName', 'mdaIsAdmin', 'mdaIsInstructor', 'mdaSessionEpoch'].forEach(k => { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch (e) {} });
@@ -8287,7 +8408,7 @@ if(db) {
         var cu = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
         if (cu) {
             // התחברות מאובטחת: אימות הסיסמה הנוכחית מול Firebase ואז עדכון
-            ykEmailFor(loggedInUser).then(function (email) {
+            Promise.resolve(cu.email || ykEmailFor(loggedInUser)).then(function (email) {
                 return cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(email, ykAuthPass(cur)));
             }).then(function () { return cu.updatePassword(ykAuthPass(n1)); }).then(function () {
                 db.ref('usersData/' + loggedInUser).update({ password: null, mustChangePassword: false });
@@ -8358,6 +8479,7 @@ const APP_VERSION = '21.0.0 · R';
   function showWhatsNew() {
     if (!document.getElementById('whatsNewModal')) return;
     const audience = wnGetAudience();
+    if (document.documentElement.classList.contains('yk-gated')) return; // לא מציגים מעל מסך ההתחברות
     if (localStorage.getItem(wnStorageKey(audience)) === 'true') return;
     const items = wnVisibleItems(audience);
     if (!items.length) return;
@@ -8377,15 +8499,18 @@ const APP_VERSION = '21.0.0 · R';
     });
     document.getElementById('wnList').innerHTML = html;
     openModal('whatsNewModal');
+    try { localStorage.setItem(wnStorageKey(audience), 'true'); } catch (e) {} // מוצג פעם אחת לגרסה, בכל דרך סגירה
   }
 
   function dismissWhatsNew(dontShow) {
-    if (dontShow) {
-      localStorage.setItem(wnStorageKey(wnGetAudience()), 'true');
-    }
+    try {
+      if (dontShow === false) localStorage.removeItem(wnStorageKey(wnGetAudience())); // ביטל את "אל תציג שוב"
+      else localStorage.setItem(wnStorageKey(wnGetAudience()), 'true');
+    } catch (e) {}
     closeModal('whatsNewModal');
   }
 function completeLogin(n, isAdm, isInst = false) {
+        document.documentElement.classList.remove('yk-gated');
         isAdmin = isAdm; isInstructor = isInst; loggedInUser = n;
         if (typeof setupNotificationListeners === 'function') setupNotificationListeners();        document.getElementById('quizzesTabBtn').style.display = 'block';
         const rememberCheckbox = document.getElementById('rememberMeCheckbox');
@@ -8662,18 +8787,19 @@ document.querySelectorAll('.logout-ui-btn').forEach(e => e.style.removeProperty(
         if(db && myPresenceRef) {
             myPresenceRef.remove();
         }
-        // שמירת סימוני "אל תציג שוב" של מסך העדכונים לפני הניקוי
-        var _wnKeep = {};
-        for (var _i = 0; _i < localStorage.length; _i++) {
-            var _k = localStorage.key(_i);
-            if (_k && _k.indexOf('mdaWhatsNew_') === 0) _wnKeep[_k] = localStorage.getItem(_k);
-        }
-
-        localStorage.clear();
-        sessionStorage.clear();
-
-        // שחזור הסימונים אחרי הניקוי
-        Object.keys(_wnKeep).forEach(function(_k){ localStorage.setItem(_k, _wnKeep[_k]); });
+        // ניקוי הנתונים של האתר הזה בלבד (מפתחות עם התחילית yarkon:), חוץ מ"מה חדש" ומצב לילה
+        try {
+            var _del = [];
+            for (var _i = 0; _i < localStorage.length; _i++) {
+                var _k = localStorage.key(_i);
+                if (!_k || _k.indexOf('yarkon:') !== 0) continue;
+                var _s = _k.slice(7);
+                if (_s.indexOf('mdaWhatsNew_') === 0 || _s === 'mdaTheme') continue;
+                _del.push(_s);
+            }
+            _del.forEach(function (_s) { localStorage.removeItem(_s); });
+        } catch (e) {}
+        try { sessionStorage.clear(); } catch (e) {}
 
         setTimeout(() => location.reload(), 300);
     }
@@ -9391,6 +9517,7 @@ document.querySelectorAll('.logout-ui-btn').forEach(e => e.style.removeProperty(
 
 
     function openModal(id) {
+        if (id === 'loginModal') document.documentElement.classList.add('yk-login-front'); // כניסת מנהל ממסך השיפוצים
         const el = document.getElementById(id);
         if (!el) return;
         const wasOpen = el.style.display === 'flex';
@@ -16611,7 +16738,7 @@ function applyPdfImport(){
             <div class="wn-version" id="wnVersionLabel">15.1.0 · R</div>
           </div>
         </div>
-        <button class="wn-close" onclick="dismissWhatsNew(false)">✖</button>
+        <button class="wn-close" onclick="dismissWhatsNew(true)">✖</button>
       </div>
       <div class="wn-audience" id="wnAudienceLabel"></div>
     </div>
@@ -16830,6 +16957,12 @@ function pdfBuildPlanFull(rows) {
     if (isDark()) setTimeout(() => run(document.body), 300);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script>
+(function(){ // לוגואים במסך ההתחברות: העתקה מהכותרת (בלי לשכפל את הקובץ)
+  var src=document.querySelector('.logo-group'), dst=document.getElementById('ykGateBrand');
+  if(src&&dst&&!dst.children.length) Array.prototype.forEach.call(src.querySelectorAll('img'),function(im){dst.appendChild(im.cloneNode(false));});
 })();
 </script>
 </body>
