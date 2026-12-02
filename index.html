@@ -13,6 +13,19 @@ html.yk-gated .yk-gate-only{display:block}
 html.yk-gated body{overflow:hidden}
 html.yk-gated #loginModal{display:flex!important;background:var(--bg-color);z-index:2900!important;backdrop-filter:none;overflow:auto}
 html.yk-gated #loginModal .close-modal{display:none}
+.yk-copyright{margin:14px 0 0;font-size:.78em;color:var(--text-muted);text-align:center;line-height:1.5}
+.yk-guest-policy{max-height:46vh;overflow-y:auto;padding:12px 14px;border:1px solid var(--border-color);border-radius:8px;font-size:.92em;line-height:1.65}
+.yk-guest-policy p{margin:0 0 9px}
+.yk-consent-box{max-width:340px!important;text-align:center;padding:22px 20px!important}
+.yk-consent-box h3{margin:4px 0 8px;color:var(--primary);font-size:1.15em}
+.yk-consent-box p{margin:0 0 16px;font-size:.95em;line-height:1.55}
+.yk-consent-box a{color:var(--primary);text-decoration:underline;cursor:pointer;font-weight:600}
+.yk-consent-box .btn{width:100%;font-weight:bold}
+.yk-consent-ico{font-size:1.8em;line-height:1}
+.yk-footer{text-align:center;padding:10px 0 4px;font-size:.85em}
+.yk-footer a{color:var(--text-muted);text-decoration:underline;cursor:pointer}
+@media (min-width:769px){ #calendarTab > div:first-child, #calendarGrid{max-width:var(--yk-cal-w,none);margin-inline:auto} }
+@media (min-width:769px){ .cal-cell{min-height:0!important;height:var(--yk-cal-h,110px)!important;overflow:hidden;padding:6px 8px!important;box-sizing:border-box} }
 html.yk-gated.yk-login-front #loginModal{z-index:9999999!important}
 html.yk-gated #loginModal .modal-content{max-width:400px!important;width:100%;padding:28px 24px}
 .yk-gate-brand{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
@@ -2074,6 +2087,34 @@ td.base-std-cell { box-shadow: inset 0 0 0 2px #2e7d32; background: rgba(46,125,
             
         </div>
         <button class="btn btn-primary" style="width:100%; font-weight: bold;" onclick="closePrivacyModal()">הבנתי, סגור</button>
+        <p class="yk-copyright">הלוגו של מגן דוד אדום בישראל, שמו וסימניו הם קניינו של מגן דוד אדום, וכל הזכויות בהם שמורות למד"א.</p>
+    </div>
+</div>
+
+<!-- אורח: חלון קטן לאישור מדיניות הפרטיות -->
+<div id="ykGuestPolicyModal" class="modal-overlay" style="z-index:10000000;">
+    <div class="modal-content yk-consent-box">
+        <div class="yk-consent-ico">🔒</div>
+        <h3>אישור מדיניות פרטיות</h3>
+        <p>השימוש באתר כפוף ל<a onclick="ykOpenGuestPolicy()">מדיניות הפרטיות</a>. לא נאסף עליך מידע מזהה.</p>
+        <button class="btn btn-primary" onclick="ykAcceptGuestPolicy()">מאשר/ת</button>
+    </div>
+</div>
+
+<!-- מדיניות הפרטיות לאורחים (נפתחת מהחלון הקטן ומהקישור בתחתית המסך) -->
+<div id="ykGuestPolicyText" class="modal-overlay" style="z-index:10000002;">
+    <div class="modal-content" style="max-width:520px; text-align:right;">
+        <h3 style="color:var(--primary); margin-top:0;">מדיניות פרטיות לאורחים</h3>
+        <div class="yk-guest-policy">
+            <p>האתר משמש את צוות החונכים של מד"א מרחב ירקון דרום לשיבוץ משמרות של משתלמי קורס הפראמדיקים.</p>
+            <p><b>מה רואה אורח:</b> לוח המשמרות בלבד, עם שם המשמרת וכמה מקומות פנויים נותרו בה. שמות המשתלמים, הצוות ופרטים אישיים אחרים לא מוצגים לאורחים ולא נשלחים למכשיר שלהם.</p>
+            <p><b>מה נאסף עליך:</b> לא נאסף מידע מזהה. אין הרשמה, אין עוגיות פרסום ואין כלי מעקב. הדפדפן שלך שומר רק העדפות תצוגה (למשל מצב לילה) ואת האישור הזה, והן נשארות במכשיר שלך.</p>
+            <p><b>שירותים חיצוניים:</b> נתוני הלוח מוגשים משירות Firebase של Google, שעשוי לרשום נתונים טכניים כמו כתובת IP לצורכי אבטחה ותפעול.</p>
+            <p><b>שאלות ופניות:</b> לצוות החונכים של מד"א מרחב ירקון דרום.</p>
+        </div>
+        <div style="font-size:.9em; margin:10px 0 14px;"><span onclick="openPrivacyModal()" style="color:var(--primary); text-decoration:underline; cursor:pointer;">למדיניות הפרטיות המלאה (למשתלמים רשומים)</span></div>
+        <button class="btn btn-primary" style="width:100%; font-weight:bold;" onclick="closeModal('ykGuestPolicyText')">סגור</button>
+        <p class="yk-copyright">הלוגו של מגן דוד אדום בישראל, שמו וסימניו הם קניינו של מגן דוד אדום, וכל הזכויות בהם שמורות למד"א.</p>
     </div>
 </div>
 
@@ -8476,8 +8517,22 @@ const APP_VERSION = '21.0.0 · R';
     return WHATS_NEW_ITEMS;
   }
 
+  const YK_GUEST_POLICY_KEY = 'ykGuestPolicy_v1';
+  function ykGuestPolicyNeeded() {
+    if (loggedInUser) return false;
+    try { return localStorage.getItem(YK_GUEST_POLICY_KEY) !== '1'; } catch (e) { return true; }
+  }
+  function ykShowGuestPolicy() { if (ykGuestPolicyNeeded()) openModal('ykGuestPolicyModal'); }
+  window.ykOpenGuestPolicy = function () { openModal('ykGuestPolicyText'); };
+  window.ykAcceptGuestPolicy = function () {
+    try { localStorage.setItem(YK_GUEST_POLICY_KEY, '1'); } catch (e) {}
+    window._ykGuestPolicyOk = true;
+    const m = document.getElementById('ykGuestPolicyModal'); if (m) m.style.display = 'none';
+    setTimeout(showWhatsNew, 300);
+  };
   function showWhatsNew() {
     if (!document.getElementById('whatsNewModal')) return;
+    if (ykGuestPolicyNeeded() && !window._ykGuestPolicyOk) return; // קודם אישור מדיניות האורח
     const audience = wnGetAudience();
     if (document.documentElement.classList.contains('yk-gated')) return; // לא מציגים מעל מסך ההתחברות
     if (localStorage.getItem(wnStorageKey(audience)) === 'true') return;
@@ -9538,6 +9593,7 @@ document.querySelectorAll('.logout-ui-btn').forEach(e => e.style.removeProperty(
     function closeModal(id) {
         // שער אישור מדיניות — נסגר אך ורק דרך פונקציית האישור (window._consentGateUnlocked)
         if (id === 'privacyConsentGateModal' && !window._consentGateUnlocked) return;
+        if (id === 'ykGuestPolicyModal' && typeof ykGuestPolicyNeeded === 'function' && ykGuestPolicyNeeded() && !window._ykGuestPolicyOk) return; // נסגר רק באישור
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
         if(id === 'adminDayEditModal') currentAdminEditDate = null;
@@ -11805,6 +11861,8 @@ document.querySelectorAll('.logout-ui-btn').forEach(e => e.style.removeProperty(
             }
         } catch(e) {}
 
+        // אורח: אישור מדיניות פרטיות בלחיצה אחת (פעם אחת במכשיר)
+        setTimeout(ykShowGuestPolicy, 500);
         // מסך סיכום עדכונים — אורח או משתמש שמור (פעם אחת לגרסה, לפי סוג משתמש)
         setTimeout(showWhatsNew, 700);
 
@@ -16963,6 +17021,30 @@ function pdfBuildPlanFull(rows) {
 (function(){ // לוגואים במסך ההתחברות: העתקה מהכותרת (בלי לשכפל את הקובץ)
   var src=document.querySelector('.logo-group'), dst=document.getElementById('ykGateBrand');
   if(src&&dst&&!dst.children.length) Array.prototype.forEach.call(src.querySelectorAll('img'),function(im){dst.appendChild(im.cloneNode(false));});
+})();
+</script>
+<script>
+(function(){
+  // קישור למדיניות הפרטיות לאורחים בתחתית המסך — לכולם
+  var c=document.querySelector('.container');
+  if(c&&!document.getElementById('ykFooter')){var f=document.createElement('div');f.id='ykFooter';f.className='yk-footer';f.innerHTML='<a onclick="ykOpenGuestPolicy()">🔒 מדיניות פרטיות לאורחים</a>';c.appendChild(f);}
+  // הלוח החודשי מתאים את גובה המשבצות לגובה המסך (במחשב), כדי שלא יהיה צורך לגלול
+  function fit(){
+    var g=document.getElementById('calendarGrid'), tab=document.getElementById('calendarTab'), root=document.documentElement;
+    if(!g||!tab||!tab.classList.contains('active')||window.innerWidth<=768||g.children.length<8){root.style.removeProperty('--yk-cal-h');root.style.removeProperty('--yk-cal-w');return;}
+    var gap=parseFloat(getComputedStyle(g).rowGap)||8, rows=Math.ceil((g.children.length-7)/7);
+    var top=g.getBoundingClientRect().top+window.scrollY, names=g.children[0].getBoundingClientRect().height+gap;
+    var foot=document.getElementById('ykFooter'), fh=foot?foot.getBoundingClientRect().height+6:0;
+    var h=Math.floor((window.innerHeight-top-names-fh-14-gap*(rows-1))/rows);
+    h=Math.max(56,Math.min(104,h));
+    root.style.setProperty('--yk-cal-h',h+'px');
+    // משבצות כמעט ריבועיות (ולא מתוחות לרוחב): רוחב הלוח נגזר מהגובה
+    root.style.setProperty('--yk-cal-w',Math.round(7*h*1.3+6*(parseFloat(getComputedStyle(g).columnGap)||8))+'px');
+  }
+  window.ykFitCalendar=fit;
+  if(typeof renderCalendar==='function'){var rc=renderCalendar;renderCalendar=function(){var r=rc.apply(this,arguments);fit();return r;};}
+  window.addEventListener('resize',function(){clearTimeout(window._ykFitT);window._ykFitT=setTimeout(fit,120);});
+  setTimeout(fit,300);
 })();
 </script>
 </body>
